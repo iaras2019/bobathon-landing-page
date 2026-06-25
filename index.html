@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IBM Watson Code Assistant for Z — PoC/Pilot Summary</title>
+  <style>
+    /* ── IBM Carbon Design System tokens ─────────────────────────── */
+    :root {
+      --cds-background:          #ffffff;
+      --cds-layer-01:            #f4f4f4;
+      --cds-layer-02:            #e0e0e0;
+      --cds-border-subtle-01:    #e0e0e0;
+      --cds-border-strong-01:    #8d8d8d;
+      --cds-text-primary:        #161616;
+      --cds-text-secondary:      #525252;
+      --cds-text-on-color:       #ffffff;
+      --cds-interactive:         #0f62fe;
+      --cds-interactive-hover:   #0353e9;
+      --cds-brand-01:            #0f62fe;
+      --cds-support-success:     #24a148;
+      --cds-support-info:        #0043ce;
+      --cds-support-warning:     #f1c21b;
+      --cds-focus:               #0f62fe;
+      --cds-overlay:             rgba(22,22,22,.5);
+      --cds-spacing-01:  2px;
+      --cds-spacing-02:  4px;
+      --cds-spacing-03:  8px;
+      --cds-spacing-04:  12px;
+      --cds-spacing-05:  16px;
+      --cds-spacing-06:  24px;
+      --cds-spacing-07:  32px;
+      --cds-spacing-08:  40px;
+      --cds-spacing-09:  48px;
+      --cds-spacing-10:  64px;
+      --cds-spacing-11:  80px;
+      --cds-spacing-12:  96px;
+      --ibm-plex:        "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      --ibm-plex-mono:   "IBM Plex Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    }
+
+    /* ── Reset & base ─────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--ibm-plex);
+      font-size: 1rem;
+      line-height: 1.5;
+      color: var(--cds-text-primary);
+      background: var(--cds-background);
+    }
+    a { color: var(--cds-interactive); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    img, svg { max-width: 100%; display: block; }
+    ul, ol { padding-left: var(--cds-spacing-06); }
+
+    /* ── Skip nav (a11y) ─────────────────────────────────────────── */
+    .skip-nav {
+      position: absolute; top: -100%; left: 0;
+      background: var(--cds-interactive); color: var(--cds-text-on-color);
+      padding: var(--cds-spacing-03) var(--cds-spacing-05);
+      z-index: 9999; font-weight: 600;
+    }
+    .skip-nav:focus { top: 0; }
+
+    /* ── Navigation ───────────────────────────────────────────────── */
+    .cds--header {
+      position: fixed; top: 0; left: 0; right: 0; height: 48px;
+      background: #161616; color: #fff;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 var(--cds-spacing-05);
+      z-index: 1000;
+      border-bottom: 1px solid #393939;
+    }
+    .cds--header__name {
+      display: flex; align-items: center; gap: var(--cds-spacing-03);
+      font-size: .875rem; font-weight: 600; color: #fff; letter-spacing: .1px;
+    }
+    .cds--header__name span.prefix { color: #a8a8a8; font-weight: 400; }
+    .ibm-logo {
+      width: 40px; height: 16px;
+      fill: #fff; flex-shrink: 0;
+    }
+    .cds--header__nav { display: flex; gap: 0; height: 100%; align-items: center; }
+    .cds--header__menu-item {
+      height: 48px; display: flex; align-items: center;
+      padding: 0 var(--cds-spacing-05);
+      font-size: .875rem; color: #c6c6c6;
+      border-bottom: 2px solid transparent;
+      transition: color .1s, border-color .1s;
+      cursor: pointer;
+    }
+    .cds--header__menu-item:hover,
+    .cds--header__menu-item:focus { color: #fff; outline: 2px solid var(--cds-focus); outline-offset: -2px; }
+    .cds--header__menu-item.active { color: #fff; border-bottom-color: var(--cds-interactive); }
+    .nav-cta {
+      background: var(--cds-interactive); color: #fff;
+      padding: 8px 15px; font-size: .875rem; font-weight: 600;
+      border: none; cursor: pointer;
+      transition: background .15s;
+    }
+    .nav-cta:hover { background: var(--cds-interactive-hover); }
+    .nav-cta:focus { outline: 2px solid #fff; outline-offset: 2px; }
+    .hamburger { display: none; background: none; border: none; cursor: pointer; color: #c6c6c6; padding: var(--cds-spacing-03); }
+    .hamburger:focus { outline: 2px solid var(--cds-focus); }
+
+    /* ── Hero ─────────────────────────────────────────────────────── */
+    .hero {
+      padding-top: 48px;
+      background: #161616;
+      color: #fff;
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      overflow: hidden;
+      position: relative;
+    }
+    .hero::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, #0f62fe18 0%, transparent 60%);
+      pointer-events: none;
+    }
+    .hero__content {
+      padding: var(--cds-spacing-10) var(--cds-spacing-07) var(--cds-spacing-10) var(--cds-spacing-10);
+      z-index: 1;
+    }
+    .hero__eyebrow {
+      font-size: .75rem; letter-spacing: .32px; font-weight: 600;
+      color: #78a9ff; text-transform: uppercase; margin-bottom: var(--cds-spacing-05);
+    }
+    .hero__title {
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      font-weight: 300; line-height: 1.1;
+      margin-bottom: var(--cds-spacing-06);
+    }
+    .hero__title strong { font-weight: 600; color: #78a9ff; }
+    .hero__subtitle {
+      font-size: 1.125rem; font-weight: 300; color: #c6c6c6;
+      max-width: 520px; margin-bottom: var(--cds-spacing-08); line-height: 1.6;
+    }
+    .hero__actions { display: flex; gap: var(--cds-spacing-03); flex-wrap: wrap; }
+    .cds--btn {
+      display: inline-flex; align-items: center; gap: var(--cds-spacing-03);
+      padding: 13px 15px; font-size: 1rem; font-weight: 400;
+      border: 1px solid transparent; cursor: pointer;
+      transition: background .15s, border-color .15s;
+      font-family: var(--ibm-plex);
+      line-height: 1.2;
+    }
+    .cds--btn:focus { outline: 2px solid var(--cds-focus); outline-offset: 2px; }
+    .cds--btn--primary { background: var(--cds-interactive); color: #fff; border-color: var(--cds-interactive); }
+    .cds--btn--primary:hover { background: var(--cds-interactive-hover); border-color: var(--cds-interactive-hover); }
+    .cds--btn--tertiary { background: transparent; color: #78a9ff; border-color: #78a9ff; }
+    .cds--btn--tertiary:hover { background: #78a9ff; color: #161616; }
+    .hero__visual {
+      position: relative; z-index: 1;
+      display: flex; align-items: center; justify-content: center;
+      padding: var(--cds-spacing-10) var(--cds-spacing-07);
+    }
+    .hero__diagram {
+      width: 100%; max-width: 440px;
+    }
+    .hero__stat-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: var(--cds-spacing-03);
+      width: 100%; max-width: 400px;
+    }
+    .stat-card {
+      background: #262626; border: 1px solid #393939;
+      padding: var(--cds-spacing-06);
+      animation: fadeUp .5s ease both;
+    }
+    .stat-card:nth-child(2) { animation-delay: .1s; }
+    .stat-card:nth-child(3) { animation-delay: .2s; }
+    .stat-card:nth-child(4) { animation-delay: .3s; }
+    .stat-card__number { font-size: 2.25rem; font-weight: 300; color: #78a9ff; }
+    .stat-card__label { font-size: .875rem; color: #a8a8a8; margin-top: var(--cds-spacing-02); }
+
+    /* ── Animations ────────────────────────────────────────────────── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+    .animate-in {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity .5s ease, transform .5s ease;
+    }
+    .animate-in.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ── Section base ─────────────────────────────────────────────── */
+    section { padding: var(--cds-spacing-10) var(--cds-spacing-05); }
+    .section__header { margin-bottom: var(--cds-spacing-08); }
+    .section__label {
+      font-size: .75rem; letter-spacing: .32px; color: var(--cds-interactive);
+      text-transform: uppercase; font-weight: 600; margin-bottom: var(--cds-spacing-03);
+    }
+    .section__title { font-size: clamp(1.5rem, 3vw, 2.25rem); font-weight: 300; line-height: 1.2; }
+    .section__title strong { font-weight: 600; }
+    .section__desc { font-size: 1rem; color: var(--cds-text-secondary); max-width: 640px; margin-top: var(--cds-spacing-04); line-height: 1.6; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 var(--cds-spacing-06); }
+
+    /* ── Pilot Offer (3-column) ──────────────────────────────────── */
+    .offer-section { background: var(--cds-layer-01); }
+    .offer-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--cds-spacing-05); }
+    .offer-card {
+      background: var(--cds-background);
+      border: 1px solid var(--cds-border-subtle-01);
+      padding: var(--cds-spacing-07);
+      border-top: 4px solid var(--cds-interactive);
+      transition: box-shadow .2s, transform .2s;
+      position: relative;
+    }
+    .offer-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,.1); transform: translateY(-2px); }
+    .offer-card:focus-within { outline: 2px solid var(--cds-focus); outline-offset: -2px; }
+    .offer-card__icon { margin-bottom: var(--cds-spacing-05); }
+    .offer-card__title { font-size: 1.125rem; font-weight: 600; margin-bottom: var(--cds-spacing-04); }
+    .offer-card__text { font-size: .875rem; color: var(--cds-text-secondary); line-height: 1.6; }
+
+    /* ── Tabs ─────────────────────────────────────────────────────── */
+    .tabs-section { background: var(--cds-background); }
+    .cds--tabs { border-bottom: 1px solid var(--cds-border-subtle-01); display: flex; overflow-x: auto; scrollbar-width: none; }
+    .cds--tabs::-webkit-scrollbar { display: none; }
+    .cds--tab {
+      padding: 12px var(--cds-spacing-06);
+      font-size: .875rem; font-weight: 400;
+      color: var(--cds-text-secondary);
+      border: none; background: none;
+      border-bottom: 2px solid transparent;
+      cursor: pointer; white-space: nowrap;
+      transition: color .15s, border-color .15s;
+      font-family: var(--ibm-plex);
+    }
+    .cds--tab:hover { color: var(--cds-text-primary); }
+    .cds--tab:focus { outline: 2px solid var(--cds-focus); outline-offset: -2px; }
+    .cds--tab[aria-selected="true"] {
+      color: var(--cds-text-primary);
+      border-bottom-color: var(--cds-interactive);
+      font-weight: 600;
+    }
+    .cds--tab-panel { display: none; padding: var(--cds-spacing-07) 0; animation: fadeIn .25s ease; }
+    .cds--tab-panel.active { display: block; }
+
+    /* ── Investment grid ─────────────────────────────────────────── */
+    .investment-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--cds-spacing-06); }
+    .investment-card {
+      border: 1px solid var(--cds-border-subtle-01);
+      background: var(--cds-layer-01);
+      padding: var(--cds-spacing-07);
+    }
+    .investment-card__tag {
+      display: inline-block;
+      padding: 2px 10px; font-size: .75rem; font-weight: 600;
+      margin-bottom: var(--cds-spacing-05);
+    }
+    .investment-card__tag--ibm { background: #0f62fe22; color: var(--cds-interactive); }
+    .investment-card__tag--client { background: #24a14822; color: var(--cds-support-success); }
+    .investment-card__title { font-size: 1.25rem; font-weight: 600; margin-bottom: var(--cds-spacing-05); }
+    .investment-card ul { list-style: none; padding: 0; display: flex; flex-direction: column; gap: var(--cds-spacing-03); }
+    .investment-card li {
+      display: flex; align-items: flex-start; gap: var(--cds-spacing-03);
+      font-size: .9375rem; color: var(--cds-text-secondary); line-height: 1.5;
+    }
+    .investment-card li::before {
+      content: ''; flex-shrink: 0; width: 4px; height: 4px;
+      background: var(--cds-interactive); border-radius: 50%; margin-top: 8px;
+    }
+
+    /* ── Timeline / Activity ──────────────────────────────────────── */
+    .timeline { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border: 1px solid var(--cds-border-subtle-01); }
+    .timeline__phase {
+      padding: var(--cds-spacing-06);
+      border-right: 1px solid var(--cds-border-subtle-01);
+      transition: background .15s;
+    }
+    .timeline__phase:last-child { border-right: none; }
+    .timeline__phase:hover { background: var(--cds-layer-01); }
+    .timeline__badge {
+      display: inline-block; background: var(--cds-interactive);
+      color: #fff; font-size: .75rem; font-weight: 600;
+      padding: 2px 10px; margin-bottom: var(--cds-spacing-04);
+    }
+    .timeline__duration {
+      font-size: .75rem; color: var(--cds-text-secondary); margin-bottom: var(--cds-spacing-03);
+    }
+    .timeline__title { font-size: 1rem; font-weight: 600; margin-bottom: var(--cds-spacing-02); }
+    .timeline__subtitle { font-size: .8125rem; color: var(--cds-text-secondary); margin-bottom: var(--cds-spacing-05); font-style: italic; }
+    .timeline__heading { font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .32px; color: var(--cds-text-secondary); margin-bottom: var(--cds-spacing-03); }
+    .timeline__list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: var(--cds-spacing-02); }
+    .timeline__list li { font-size: .8125rem; color: var(--cds-text-secondary); padding-left: var(--cds-spacing-04); position: relative; line-height: 1.5; }
+    .timeline__list li::before { content: '→'; position: absolute; left: 0; color: var(--cds-interactive); }
+
+    /* ── Candidate Characteristics ───────────────────────────────── */
+    .char-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--cds-spacing-05); }
+    .char-card {
+      background: var(--cds-layer-01); border: 1px solid var(--cds-border-subtle-01);
+      padding: var(--cds-spacing-06);
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .char-card:hover { border-color: var(--cds-interactive); box-shadow: 0 2px 8px rgba(15,98,254,.1); }
+    .char-card__title { font-size: .875rem; font-weight: 600; text-transform: uppercase; letter-spacing: .32px; color: var(--cds-interactive); margin-bottom: var(--cds-spacing-04); }
+    .char-card ul { list-style: none; padding: 0; display: flex; flex-direction: column; gap: var(--cds-spacing-03); }
+    .char-card li { font-size: .875rem; color: var(--cds-text-secondary); line-height: 1.5; padding-left: var(--cds-spacing-04); position: relative; }
+    .char-card li::before { content: '—'; position: absolute; left: 0; color: var(--cds-border-strong-01); }
+
+    /* ── Metrics / Success Criteria ──────────────────────────────── */
+    .metrics-section { background: var(--cds-layer-01); }
+    .metrics-accordion { border-top: 1px solid var(--cds-border-subtle-01); }
+    .accordion-item { border-bottom: 1px solid var(--cds-border-subtle-01); }
+    .accordion-trigger {
+      width: 100%; display: flex; align-items: center; justify-content: space-between;
+      padding: var(--cds-spacing-05) var(--cds-spacing-06);
+      background: none; border: none; cursor: pointer;
+      font-size: 1rem; font-weight: 400; text-align: left;
+      font-family: var(--ibm-plex); color: var(--cds-text-primary);
+      transition: background .15s;
+      gap: var(--cds-spacing-04);
+    }
+    .accordion-trigger:hover { background: var(--cds-layer-02); }
+    .accordion-trigger:focus { outline: 2px solid var(--cds-focus); outline-offset: -2px; }
+    .accordion-trigger[aria-expanded="true"] { font-weight: 600; }
+    .accordion-icon {
+      flex-shrink: 0; transition: transform .2s;
+      color: var(--cds-text-secondary);
+      width: 16px; height: 16px;
+    }
+    .accordion-trigger[aria-expanded="true"] .accordion-icon { transform: rotate(180deg); }
+    .accordion-content {
+      overflow: hidden; max-height: 0;
+      transition: max-height .3s ease;
+    }
+    .accordion-content.open { max-height: 600px; }
+    .accordion-body {
+      padding: 0 var(--cds-spacing-06) var(--cds-spacing-06);
+    }
+    .metrics-group { display: flex; flex-direction: column; gap: var(--cds-spacing-03); margin-top: var(--cds-spacing-03); }
+    .metric-item {
+      background: var(--cds-background);
+      border-left: 3px solid var(--cds-interactive);
+      padding: var(--cds-spacing-04) var(--cds-spacing-05);
+      font-size: .9375rem; color: var(--cds-text-secondary); line-height: 1.6;
+    }
+
+    /* ── CTA Banner ────────────────────────────────────────────────── */
+    .cta-banner {
+      background: var(--cds-interactive);
+      color: #fff;
+      padding: var(--cds-spacing-10) var(--cds-spacing-05);
+      text-align: center;
+    }
+    .cta-banner__title { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 300; margin-bottom: var(--cds-spacing-04); }
+    .cta-banner__sub { font-size: 1rem; opacity: .85; margin-bottom: var(--cds-spacing-07); max-width: 560px; margin-left: auto; margin-right: auto; }
+    .cds--btn--white {
+      background: #fff; color: var(--cds-interactive); border-color: #fff;
+      font-weight: 600;
+    }
+    .cds--btn--white:hover { background: #e8e8e8; border-color: #e8e8e8; }
+    .cds--btn--outline-white { background: transparent; color: #fff; border-color: #fff; }
+    .cds--btn--outline-white:hover { background: rgba(255,255,255,.1); }
+
+    /* ── Footer ────────────────────────────────────────────────────── */
+    footer {
+      background: #161616; color: #c6c6c6;
+      padding: var(--cds-spacing-07) var(--cds-spacing-05);
+    }
+    .footer__inner {
+      max-width: 1200px; margin: 0 auto; padding: 0 var(--cds-spacing-06);
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: var(--cds-spacing-05);
+    }
+    .footer__copy { font-size: .875rem; }
+    .footer__links { display: flex; gap: var(--cds-spacing-06); }
+    .footer__links a { font-size: .875rem; color: #78a9ff; }
+    .footer__links a:hover { text-decoration: underline; }
+
+    /* ── Tag / pill ────────────────────────────────────────────────── */
+    .cds--tag {
+      display: inline-flex; align-items: center;
+      padding: 2px 10px; border-radius: 0;
+      font-size: .75rem; font-weight: 600;
+      background: #0f62fe22; color: var(--cds-interactive);
+    }
+
+    /* ── Responsive ────────────────────────────────────────────────── */
+    @media (max-width: 1055px) {
+      .offer-grid { grid-template-columns: 1fr 1fr; }
+      .char-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 671px) {
+      .hero { grid-template-columns: 1fr; min-height: auto; }
+      .hero__content { padding: var(--cds-spacing-09) var(--cds-spacing-05) var(--cds-spacing-07); }
+      .hero__visual { display: none; }
+      .offer-grid { grid-template-columns: 1fr; }
+      .investment-grid { grid-template-columns: 1fr; }
+      .timeline { grid-template-columns: 1fr; }
+      .timeline__phase { border-right: none; border-bottom: 1px solid var(--cds-border-subtle-01); }
+      .char-grid { grid-template-columns: 1fr; }
+      .cds--header__nav { display: none; }
+      .hamburger { display: block; }
+      .nav-cta { display: none; }
+      .hero__stat-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 320px) {
+      .hero__stat-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ── Mobile nav overlay ───────────────────────────────────────── */
+    .mobile-nav {
+      display: none; position: fixed; inset: 48px 0 0; background: #262626;
+      z-index: 999; flex-direction: column; padding: var(--cds-spacing-05);
+    }
+    .mobile-nav.open { display: flex; }
+    .mobile-nav a, .mobile-nav button {
+      padding: var(--cds-spacing-04) 0; color: #c6c6c6; background: none; border: none;
+      font-size: 1rem; font-family: var(--ibm-plex); text-align: left; cursor: pointer;
+      border-bottom: 1px solid #393939;
+    }
+    .mobile-nav a:hover, .mobile-nav button:hover { color: #fff; }
+
+    /* ── Reduced motion ───────────────────────────────────────────── */
+    @media (prefers-reduced-motion: reduce) {
+      *, ::before, ::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Skip nav -->
+  <a class="skip-nav" href="#main">Skip to main content</a>
+
+  <!-- ── Header / Nav ──────────────────────────────────────────── -->
+  <header class="cds--header" role="banner">
+    <div class="cds--header__name">
+      <svg class="ibm-logo" viewBox="0 0 40 16" aria-hidden="true" focusable="false">
+        <path d="M0 0h40v2H0zM0 14h40v2H0zM0 7h9v2H0zM15 7h10v2H15zM31 7h9v2H31zM0 3.5h9v2H0zM15 3.5h10v2H15zM31 3.5h9v2H31zM0 10.5h9v2H0zM15 10.5h10v2H15zM31 10.5h9v2H31z"/>
+      </svg>
+      <span class="prefix">IBM</span>&nbsp;Watson Code Assistant
+    </div>
+    <nav class="cds--header__nav" role="navigation" aria-label="Main navigation">
+      <a href="#overview"   class="cds--header__menu-item" tabindex="0">Overview</a>
+      <a href="#investment" class="cds--header__menu-item" tabindex="0">Investment</a>
+      <a href="#activities" class="cds--header__menu-item" tabindex="0">Activities</a>
+      <a href="#criteria"   class="cds--header__menu-item" tabindex="0">Criteria</a>
+      <a href="#metrics"    class="cds--header__menu-item" tabindex="0">Metrics</a>
+    </nav>
+    <button class="nav-cta cds--btn" aria-label="Start your pilot">Start Your Pilot</button>
+    <button class="hamburger" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-nav" id="hamburger-btn">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><rect y="3" width="20" height="2"/><rect y="9" width="20" height="2"/><rect y="15" width="20" height="2"/></svg>
+    </button>
+  </header>
+
+  <!-- Mobile nav -->
+  <nav id="mobile-nav" class="mobile-nav" aria-label="Mobile navigation" role="navigation">
+    <a href="#overview"   tabindex="0">Overview</a>
+    <a href="#investment" tabindex="0">Investment</a>
+    <a href="#activities" tabindex="0">Activities</a>
+    <a href="#criteria"   tabindex="0">Criteria</a>
+    <a href="#metrics"    tabindex="0">Metrics</a>
+  </nav>
+
+  <!-- ── Main ─────────────────────────────────────────────────── -->
+  <main id="main">
+
+    <!-- HERO ─────────────────────────────────────────────────── -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero__content animate-in">
+        <p class="hero__eyebrow">Client Engineering · PoC / Pilot Summary · 2024</p>
+        <h1 class="hero__title" id="hero-title">
+          IBM Watson <strong>Code Assistant for Z</strong>
+        </h1>
+        <p class="hero__subtitle">
+          A no-cost, IBM multi-disciplinary team and expertise to jointly innovate and
+          rapidly prove generative AI solutions using <strong>watsonx</strong> — delivered in weeks, not months.
+        </p>
+        <div class="hero__actions">
+          <a href="#overview" class="cds--btn cds--btn--primary">Explore the Pilot</a>
+          <a href="#metrics"  class="cds--btn cds--btn--tertiary">View Success Criteria</a>
+        </div>
+      </div>
+      <div class="hero__visual" aria-hidden="true">
+        <div class="hero__stat-grid">
+          <div class="stat-card">
+            <div class="stat-card__number">1000+</div>
+            <div class="stat-card__label">AI pilots delivered globally</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card__number">50K</div>
+            <div class="stat-card__label">LoC for understanding</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card__number">4–6w</div>
+            <div class="stat-card__label">Pilot build duration</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card__number">2–8h</div>
+            <div class="stat-card__label">Solution workshop</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- OVERVIEW TABS ────────────────────────────────────────── -->
+    <section id="overview" class="tabs-section" aria-labelledby="overview-heading">
+      <div class="container">
+        <div class="section__header animate-in">
+          <p class="section__label">Program Overview</p>
+          <h2 class="section__title" id="overview-heading">What is the <strong>Pilot Program</strong>?</h2>
+          <p class="section__desc">Three pillars define the value exchange — what IBM offers, what you gain, and what you bring to the table.</p>
+        </div>
+
+        <!-- Tab control -->
+        <div role="tablist" class="cds--tabs" aria-label="Pilot overview tabs">
+          <button role="tab" class="cds--tab" id="tab-offer"  aria-selected="true"  aria-controls="panel-offer"  tabindex="0">What We Offer</button>
+          <button role="tab" class="cds--tab" id="tab-value"  aria-selected="false" aria-controls="panel-value"  tabindex="-1">What You Get</button>
+          <button role="tab" class="cds--tab" id="tab-commit" aria-selected="false" aria-controls="panel-commit" tabindex="-1">Your Commitment</button>
+        </div>
+
+        <!-- Panel: Offer -->
+        <div role="tabpanel" id="panel-offer" aria-labelledby="tab-offer" class="cds--tab-panel active" tabindex="0">
+          <div class="offer-grid">
+            <div class="offer-card animate-in">
+              <div class="offer-card__icon" aria-hidden="true">
+                <svg width="32" height="32" viewBox="0 0 32 32" fill="var(--cds-interactive)"><path d="M26 6H6a2 2 0 00-2 2v16a2 2 0 002 2h20a2 2 0 002-2V8a2 2 0 00-2-2zM6 24V8h20v16z"/><path d="M10 14h12v2H10zM10 18h8v2H10z"/></svg>
+              </div>
+              <h3 class="offer-card__title">Multi-disciplinary Team</h3>
+              <p class="offer-card__text">AI Engineers, domain/industry experts, designers, developers, and business case experts — all at no cost to you.</p>
+            </div>
+            <div class="offer-card animate-in">
+              <div class="offer-card__icon" aria-hidden="true">
+                <svg width="32" height="32" viewBox="0 0 32 32" fill="var(--cds-interactive)"><circle cx="16" cy="16" r="10" stroke="currentColor" stroke-width="2" fill="none"/><path d="M16 10v6l4 2"/></svg>
+              </div>
+              <h3 class="offer-card__title">Rapid Proof of Value</h3>
+              <p class="offer-card__text">Access to SaaS environment, IBM Foundation models, assets, best practices, and Business Value Assessments to rapidly prove generative AI solutions.</p>
+            </div>
+            <div class="offer-card animate-in">
+              <div class="offer-card__icon" aria-hidden="true">
+                <svg width="32" height="32" viewBox="0 0 32 32" fill="var(--cds-interactive)"><path d="M28 20v-2h-3.1a4.97 4.97 0 00-.9-2.1l2.2-2.2-1.4-1.4-2.2 2.2A4.97 4.97 0 0020 13.1V10h-2v3.1a4.97 4.97 0 00-2.1.9L13.7 11.8l-1.4 1.4 2.2 2.2A4.97 4.97 0 0013.1 18H10v2h3.1a4.97 4.97 0 00.9 2.1L11.8 24.3l1.4 1.4 2.2-2.2a4.97 4.97 0 002.1.9V27h2v-3.1a4.97 4.97 0 002.1-.9l2.2 2.2 1.4-1.4-2.2-2.2a4.97 4.97 0 00.9-2.1H28zm-9 2a3 3 0 110-6 3 3 0 010 6z"/></svg>
+              </div>
+              <h3 class="offer-card__title">watsonx Platform</h3>
+              <p class="offer-card__text">Leverage the full power of IBM watsonx — purpose-built for enterprise AI with trust, transparency, and scale built in.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel: Value -->
+        <div role="tabpanel" id="panel-value" aria-labelledby="tab-value" class="cds--tab-panel" tabindex="0">
+          <div class="offer-grid">
+            <div class="offer-card animate-in">
+              <div class="offer-card__icon" aria-hidden="true">
+                <svg width="32" height="32" viewBox="0 0 32 32" fill="var(--cds-support-success)"><path d="M14 21.414L9 16.414 10.414 15 14 18.586 21.586 11 23 12.414z"/><path d="M16 2a14 14 0 100 28A14 14 0 0016 2zm0 26a12 12 0 110-24 12 12 0 010 24z"/></svg>
+              </div>
+              <h3 class="offer-card__title">Proven Model</h3>
+              <p class="offer-card__text">A model that delivers the agreed-upon pilot scope — demonstrating measurable business value from watsonx Code Assistant for Z.</p>
+            </div>
+            <div class="offer-card animate-in">
+              <div class="offer-card__icon" aria-hidden="true">
+                <svg width="32" height="32" viewBox="0 0 32 32" fill="var(--cds-support-success)"><path d="M16 4C9.4 4 4 9.4 4 16s5.4 12 12 12 12-5.4 12-12S22.6 4 16 4zm0 22C10.5 26 6 21.5 6 16S10.5 6 16 6s10 4.5 10 10-4.5 10-10 10z"/><path d="M16 11a5 5 0 100 10A5 5 0 0016 11z"/></svg>
+              </div>
+              <h3 class="offer-card__title">Technical Confidence</h3>
+              <p class="offer-card__text">Confidence that generative AI with watsonx can deliver a technical solution to your compelling business needs with trust and enterprise-grade requirements.</p>
+            </div>
+            <div class="offer-card animate-in">
+              <div class="offer-card__icon" aria-hidden="true">
+                <svg width="32" height="32" viewBox="0 0 32 32" fill="var(--cds-support-success)"><path d="M26 24h-2v-2a6 6 0 00-12 0v2H6v-2a8 8 0 0116 0v2zM16 8a4 4 0 110 8 4 4 0 010-8zm0-2a6 6 0 100 12A6 6 0 0016 6z"/></svg>
+              </div>
+              <h3 class="offer-card__title">AI Adoption Roadmap</h3>
+              <p class="offer-card__text">A high-level generative AI adoption plan, proposal from IBM for next steps, and identification of additional WCAz use cases for continued modernization.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel: Commitment -->
+        <div role="tabpanel" id="panel-commit" aria-labelledby="tab-commit" class="cds--tab-panel" tabindex="0">
+          <div class="offer-grid">
+            <div class="offer-card animate-in">
+              <h3 class="offer-card__title">Business & Technology Context</h3>
+              <p class="offer-card__text">Active sponsorship bringing together business, data, and IT leaders. Your organizational context is essential to shaping a relevant pilot.</p>
+            </div>
+            <div class="offer-card animate-in">
+              <h3 class="offer-card__title">Subject Matter Experts</h3>
+              <p class="offer-card__text">Subject matter experts on the use case and on your data — people who understand the COBOL applications, business logic, and modernization goals.</p>
+            </div>
+            <div class="offer-card animate-in">
+              <h3 class="offer-card__title">Data & Systems Access</h3>
+              <p class="offer-card__text">Access to data and systems as needed, plus participation in a 30-minute feedback session to evaluate outcomes and shape the path forward.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INVESTMENT ───────────────────────────────────────────── -->
+    <section id="investment" class="offer-section" aria-labelledby="investment-heading">
+      <div class="container">
+        <div class="section__header animate-in">
+          <p class="section__label">Shared Investment</p>
+          <h2 class="section__title" id="investment-heading"><strong>IBM's Investment</strong> in Partnering With You</h2>
+          <p class="section__desc">The pilot is a collaborative effort — IBM brings AI expertise and tooling, and you bring domain knowledge and data.</p>
+        </div>
+        <div class="investment-grid animate-in">
+          <div class="investment-card">
+            <span class="investment-card__tag investment-card__tag--ibm">IBM Contribution</span>
+            <h3 class="investment-card__title">What IBM Brings</h3>
+            <ul>
+              <li>AI Engineers, domain/industry experts, designers, developers, and business case experts</li>
+              <li>Access to SaaS environment for the pilot duration</li>
+              <li>Access to IBM Foundation models (including watsonx Code Assistant for Z)</li>
+              <li>Curated assets and best practices from 1,000+ AI pilots</li>
+              <li>Business Value Assessments to quantify ROI</li>
+              <li>Collaborate with IBM industry and domain SMEs to identify a use case and business value</li>
+            </ul>
+          </div>
+          <div class="investment-card">
+            <span class="investment-card__tag investment-card__tag--client">Client Contribution</span>
+            <h3 class="investment-card__title">What You Bring</h3>
+            <ul>
+              <li>Active sponsorship bringing together business, data &amp; IT leaders</li>
+              <li>Subject matter experts on the use case and on your COBOL data</li>
+              <li>Access to data and systems (as needed) in a secure environment</li>
+              <li>Participation in a 30-minute feedback session at pilot conclusion</li>
+              <li>Non-production code free of PII, IP addresses, and trade secrets</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACTIVITIES / TIMELINE ─────────────────────────────────── -->
+    <section id="activities" class="tabs-section" aria-labelledby="activities-heading">
+      <div class="container">
+        <div class="section__header animate-in">
+          <p class="section__label">Pilot Program Activities</p>
+          <h2 class="section__title" id="activities-heading">Three Phases to <strong>Proven Value</strong></h2>
+          <p class="section__desc">watsonx Code Assistant for Z Pilot Program is structured as three sequential phases — from scoping through build to transition.</p>
+        </div>
+        <div class="timeline animate-in" role="list">
+          <!-- Phase 1 -->
+          <div class="timeline__phase" role="listitem">
+            <span class="timeline__badge">Phase 1</span>
+            <p class="timeline__duration">2–8 Hours</p>
+            <h3 class="timeline__title">Solution Workshop(s)</h3>
+            <p class="timeline__subtitle">To define value &amp; pilot scope</p>
+            <p class="timeline__heading">Workshop Coverage</p>
+            <ul class="timeline__list" aria-label="Phase 1 workshop coverage">
+              <li>Use Case Alignment</li>
+              <li>Solution Discovery</li>
+              <li>Pilot Scoping</li>
+              <li>Hands-on lab</li>
+            </ul>
+            <p class="timeline__heading" style="margin-top:1rem">Outcomes</p>
+            <ul class="timeline__list">
+              <li>Use cases identified &amp; aligned</li>
+              <li>Data and solution explored</li>
+              <li>Scope &amp; success criteria defined</li>
+              <li>Hands-on experience with WCAz</li>
+              <li>Pilot plan developed &amp; aligned</li>
+            </ul>
+          </div>
+          <!-- Phase 2 -->
+          <div class="timeline__phase" role="listitem">
+            <span class="timeline__badge">Phase 2</span>
+            <p class="timeline__duration">4–6 Weeks</p>
+            <h3 class="timeline__title">Pilot Build</h3>
+            <p class="timeline__subtitle">To prove value by co-creating with watsonx</p>
+            <p class="timeline__heading">Approach / Activities</p>
+            <ul class="timeline__list" aria-label="Phase 2 activities">
+              <li>Setup dev and runtime environments</li>
+              <li>Identify, source, and prepare data</li>
+              <li>Define validation plan</li>
+              <li>Iteratively select models, tune, and validate</li>
+              <li>Develop business case input</li>
+              <li>Regular playbacks with sponsors</li>
+            </ul>
+            <p class="timeline__heading" style="margin-top:1rem">Outcomes</p>
+            <ul class="timeline__list">
+              <li>WCAz meeting success criteria</li>
+              <li>User experience for pilot designed</li>
+              <li>Understand IBM product code (if in scope)</li>
+              <li>UI/integration developed (if in scope)</li>
+              <li>IBM input to your business case</li>
+              <li>Proof point and lessons learned captured</li>
+              <li>Pilot project summary &amp; demo video</li>
+            </ul>
+          </div>
+          <!-- Phase 3 -->
+          <div class="timeline__phase" role="listitem">
+            <span class="timeline__badge">Phase 3</span>
+            <p class="timeline__duration">Post-Pilot</p>
+            <h3 class="timeline__title">Transition</h3>
+            <p class="timeline__subtitle">To plan for adoption</p>
+            <p class="timeline__heading">Approach / Activities</p>
+            <ul class="timeline__list" aria-label="Phase 3 activities">
+              <li>Knowledge transfer sessions</li>
+              <li>Roadmap &amp; planning workshop(s)</li>
+            </ul>
+            <p class="timeline__heading" style="margin-top:1rem">Outcomes</p>
+            <ul class="timeline__list">
+              <li>Knowledge transferred to your teams</li>
+              <li>Next steps planned for pilot use case</li>
+              <li>High-level generative AI adoption plan</li>
+              <li>Proposal from IBM for services needs</li>
+              <li>Identification of WCAz additional use cases (optional)</li>
+              <li>Plan for more watsonx pilots</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CANDIDATE CHARACTERISTICS ────────────────────────────── -->
+    <section id="criteria" class="offer-section" aria-labelledby="criteria-heading">
+      <div class="container">
+        <div class="section__header animate-in">
+          <p class="section__label">Candidate Application Selection</p>
+          <h2 class="section__title" id="criteria-heading">What Makes a <strong>Good Pilot Candidate</strong>?</h2>
+          <p class="section__desc">Less complex applications are the best candidates. Use these characteristics to evaluate your COBOL applications before submission.</p>
+        </div>
+        <div class="char-grid animate-in">
+          <div class="char-card">
+            <h3 class="char-card__title">Code Characteristics</h3>
+            <ul>
+              <li>COBOL 6 or above (COBOL 6.4 preferred for Java interoperability)</li>
+              <li>Understand: up to 50K Lines of Code</li>
+              <li>Refactor: up to 20K Lines of Code</li>
+              <li>Transform (to Java): up to 5K Lines of Code</li>
+              <li>Batch applications preferred</li>
+            </ul>
+          </div>
+          <div class="char-card">
+            <h3 class="char-card__title">Application Characteristics</h3>
+            <ul>
+              <li>Less complex applications — best candidates for a pilot</li>
+              <li>Preferably not dependent on middleware</li>
+              <li>Recommend COBOL-File (VSAM, Sequential) Batch</li>
+              <li>Recommend COBOL-DB2 Batch applications</li>
+              <li>Non-strategic and non-mission-critical application</li>
+            </ul>
+          </div>
+          <div class="char-card">
+            <h3 class="char-card__title">Privacy &amp; IP Requirements</h3>
+            <ul>
+              <li>Use non-production code — no intellectual property, no trade secrets</li>
+              <li>No Personally Identifiable Information (PII) in the code</li>
+              <li>No IP addresses or host names in the codebase</li>
+            </ul>
+          </div>
+          <div class="char-card">
+            <h3 class="char-card__title">Infrastructure Dependencies</h3>
+            <ul>
+              <li>IBM Z/15 or Z/16 hardware environment</li>
+              <li>Minimal dependencies on other applications or middleware</li>
+              <li>Low coupling — standalone or near-standalone workloads preferred</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SUCCESS CRITERIA / METRICS ────────────────────────────── -->
+    <section id="metrics" class="metrics-section" aria-labelledby="metrics-heading">
+      <div class="container">
+        <div class="section__header animate-in">
+          <p class="section__label">Success Criteria &amp; Metrics</p>
+          <h2 class="section__title" id="metrics-heading">Measuring <strong>Pilot Success</strong></h2>
+          <p class="section__desc">Metrics span four key outcomes: enhanced developer productivity, increased business agility, operational efficiency, and lower risk.</p>
+        </div>
+
+        <!-- Value badges -->
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:2rem;" aria-label="Key value outcomes" class="animate-in">
+          <span class="cds--tag">Enhanced Developer Productivity</span>
+          <span class="cds--tag" style="background:#24a14822;color:var(--cds-support-success)">Increased Business Agility</span>
+          <span class="cds--tag" style="background:#6929c422;color:#6929c4">Operational Efficiency</span>
+          <span class="cds--tag" style="background:#da1e2822;color:#da1e28">Lower Risk</span>
+        </div>
+
+        <div class="metrics-accordion animate-in" role="list">
+
+          <!-- Pre-planning -->
+          <div class="accordion-item" role="listitem">
+            <button class="accordion-trigger" aria-expanded="false" aria-controls="acc-preplanning" id="acc-preplanning-btn">
+              <span>Pre-Planning</span>
+              <svg class="accordion-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 10L3 5h10z"/></svg>
+            </button>
+            <div id="acc-preplanning" class="accordion-content" role="region" aria-labelledby="acc-preplanning-btn">
+              <div class="accordion-body">
+                <div class="metrics-group">
+                  <div class="metric-item">Define scope, timeline, resources, and project approach</div>
+                  <div class="metric-item">Select an application to test for the pilot</div>
+                  <div class="metric-item">Provision pilot environment</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Understand -->
+          <div class="accordion-item" role="listitem">
+            <button class="accordion-trigger" aria-expanded="false" aria-controls="acc-understand" id="acc-understand-btn">
+              <span>Understand (Application Discovery)</span>
+              <svg class="accordion-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 10L3 5h10z"/></svg>
+            </button>
+            <div id="acc-understand" class="accordion-content" role="region" aria-labelledby="acc-understand-btn">
+              <div class="accordion-body">
+                <div class="metrics-group">
+                  <div class="metric-item">Reduce developer time to visualize and document existing COBOL code efficiently &lt;quantifiable measurement&gt;</div>
+                  <div class="metric-item">Reduce time it takes to select and decide on services to modernize &lt;quantifiable measurement&gt;</div>
+                  <div class="metric-item">Better understand legacy and monolithic applications on Z to make modernization decisions</div>
+                  <div class="metric-item">Generate reports and insights to understand complexity (dependencies, change impacts, connectivity) of COBOL applications to assess modernization efforts</div>
+                  <div class="metric-item">Identify unreferenced routines to optimize COBOL programs and prepare for cleaner transformation</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Refactor -->
+          <div class="accordion-item" role="listitem">
+            <button class="accordion-trigger" aria-expanded="false" aria-controls="acc-refactor" id="acc-refactor-btn">
+              <span>Refactor</span>
+              <svg class="accordion-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 10L3 5h10z"/></svg>
+            </button>
+            <div id="acc-refactor" class="accordion-content" role="region" aria-labelledby="acc-refactor-btn">
+              <div class="accordion-body">
+                <div class="metrics-group">
+                  <div class="metric-item">Reduce developer time and effort in manually refactoring COBOL code &lt;quantifiable measurement&gt;</div>
+                  <div class="metric-item">Reduce reliance on internal senior Java and COBOL developers to support the conversion process</div>
+                  <div class="metric-item">Optimize monolithic programs into modular COBOL business services</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Transform -->
+          <div class="accordion-item" role="listitem">
+            <button class="accordion-trigger" aria-expanded="false" aria-controls="acc-transform" id="acc-transform-btn">
+              <span>Transform (to Java)</span>
+              <svg class="accordion-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 10L3 5h10z"/></svg>
+            </button>
+            <div id="acc-transform" class="accordion-content" role="region" aria-labelledby="acc-transform-btn">
+              <div class="accordion-body">
+                <div class="metrics-group">
+                  <div class="metric-item">Increase developer productivity (time and effort) in transforming COBOL services to Java &lt;quantifiable measurement&gt;</div>
+                  <div class="metric-item">Automatically generate Java (object-oriented) programs using Generative AI — not through line-by-line conversion — with high accuracy and ready to inter-operate with COBOL &lt;quantifiable measurement&gt;</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Explanation -->
+          <div class="accordion-item" role="listitem">
+            <button class="accordion-trigger" aria-expanded="false" aria-controls="acc-explanation" id="acc-explanation-btn">
+              <span>Explanation &amp; Validation</span>
+              <svg class="accordion-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 10L3 5h10z"/></svg>
+            </button>
+            <div id="acc-explanation" class="accordion-content" role="region" aria-labelledby="acc-explanation-btn">
+              <div class="accordion-body">
+                <div class="metrics-group">
+                  <div class="metric-item">Create 1:1 functional validation between COBOL and Java &lt;quantifiable measurement&gt;</div>
+                  <div class="metric-item">Reduce risk of inaccurate functional transformation &lt;quantifiable measurement&gt;</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div><!-- /.metrics-accordion -->
+      </div>
+    </section>
+
+    <!-- CTA BANNER ───────────────────────────────────────────── -->
+    <section class="cta-banner" aria-labelledby="cta-heading">
+      <div class="container">
+        <h2 class="cta-banner__title" id="cta-heading">Ready to Start Your Pilot?</h2>
+        <p class="cta-banner__sub">
+          Work with IBM Client Engineering to prove the value of watsonx Code Assistant for Z in your environment — at no cost.
+        </p>
+        <div class="hero__actions" style="justify-content:center">
+          <a href="https://www.ibm.com/watsonx" class="cds--btn cds--btn--white" target="_blank" rel="noopener noreferrer">Learn About watsonx</a>
+          <a href="mailto:ibm@ibm.com" class="cds--btn cds--btn--outline-white">Contact IBM Client Engineering</a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER ──────────────────────────────────────────────────── -->
+  <footer role="contentinfo">
+    <div class="footer__inner">
+      <p class="footer__copy">© 2024, 2025 IBM Corporation. Client Engineering / watsonx Code Assistant for Z PoC/Pilot Program.</p>
+      <nav class="footer__links" aria-label="Footer links">
+        <a href="https://www.ibm.com/privacy" target="_blank" rel="noopener noreferrer">Privacy</a>
+        <a href="https://www.ibm.com/legal" target="_blank" rel="noopener noreferrer">Terms of Use</a>
+        <a href="https://www.ibm.com/accessibility" target="_blank" rel="noopener noreferrer">Accessibility</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script>
+    /* ── Tabs ─────────────────────────────────────────────────── */
+    (function () {
+      var tablist = document.querySelector('[role="tablist"]');
+      if (!tablist) return;
+      var tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+
+      function activateTab(tab) {
+        tabs.forEach(function(t) {
+          t.setAttribute('aria-selected', 'false');
+          t.setAttribute('tabindex', '-1');
+          t.classList.remove('active');
+        });
+        tab.setAttribute('aria-selected', 'true');
+        tab.setAttribute('tabindex', '0');
+        tab.classList.add('active');
+
+        var panelId = tab.getAttribute('aria-controls');
+        document.querySelectorAll('[role="tabpanel"]').forEach(function(p) {
+          p.classList.remove('active');
+        });
+        var panel = document.getElementById(panelId);
+        if (panel) panel.classList.add('active');
+      }
+
+      tabs.forEach(function(tab) {
+        tab.addEventListener('click', function() { activateTab(tab); });
+        tab.addEventListener('keydown', function(e) {
+          var idx = tabs.indexOf(tab);
+          if (e.key === 'ArrowRight') { activateTab(tabs[(idx + 1) % tabs.length]); tabs[(idx + 1) % tabs.length].focus(); }
+          if (e.key === 'ArrowLeft')  { activateTab(tabs[(idx - 1 + tabs.length) % tabs.length]); tabs[(idx - 1 + tabs.length) % tabs.length].focus(); }
+          if (e.key === 'Home') { activateTab(tabs[0]); tabs[0].focus(); }
+          if (e.key === 'End')  { activateTab(tabs[tabs.length - 1]); tabs[tabs.length - 1].focus(); }
+        });
+      });
+    })();
+
+    /* ── Accordion ────────────────────────────────────────────── */
+    document.querySelectorAll('.accordion-trigger').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var expanded = btn.getAttribute('aria-expanded') === 'true';
+        var contentId = btn.getAttribute('aria-controls');
+        var content = document.getElementById(contentId);
+        btn.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+        if (content) {
+          content.classList.toggle('open', !expanded);
+        }
+      });
+    });
+
+    /* ── Scroll animation (IntersectionObserver) ──────────────── */
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function(entries) {
+        entries.forEach(function(entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+            io.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1 });
+
+      document.querySelectorAll('.animate-in').forEach(function(el) {
+        io.observe(el);
+      });
+    } else {
+      document.querySelectorAll('.animate-in').forEach(function(el) {
+        el.classList.add('visible');
+      });
+    }
+
+    /* ── Mobile nav ──────────────────────────────────────────── */
+    var hamburger = document.getElementById('hamburger-btn');
+    var mobileNav = document.getElementById('mobile-nav');
+    if (hamburger && mobileNav) {
+      hamburger.addEventListener('click', function() {
+        var isOpen = mobileNav.classList.toggle('open');
+        hamburger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      });
+      mobileNav.querySelectorAll('a').forEach(function(link) {
+        link.addEventListener('click', function() {
+          mobileNav.classList.remove('open');
+          hamburger.setAttribute('aria-expanded', 'false');
+        });
+      });
+    }
+
+    /* ── Active nav highlight on scroll ─────────────────────── */
+    var sections = document.querySelectorAll('section[id]');
+    var navItems = document.querySelectorAll('.cds--header__menu-item');
+    window.addEventListener('scroll', function() {
+      var scrollPos = window.scrollY + 80;
+      sections.forEach(function(s) {
+        if (s.offsetTop <= scrollPos && s.offsetTop + s.offsetHeight > scrollPos) {
+          navItems.forEach(function(n) {
+            n.classList.toggle('active', n.getAttribute('href') === '#' + s.id);
+          });
+        }
+      });
+    }, { passive: true });
+  </script>
+
+</body>
+</html>
